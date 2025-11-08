@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import './Home.css'
-import { FaCloud, FaShieldAlt, FaBrain, FaCode, FaLightbulb, FaRocket, FaPhone, FaEnvelope, FaMapMarkerAlt, FaArrowRight, FaCheck, FaAward, FaUsers, FaClock, FaChartLine, FaArrowUp } from 'react-icons/fa'
+import { FaCloud, FaShieldAlt, FaBrain, FaCode, FaLightbulb, FaRocket, FaPhone, FaEnvelope, FaMapMarkerAlt, FaArrowRight, FaCheck, FaAward, FaUsers, FaClock, FaChartLine, FaArrowUp, FaSpinner } from 'react-icons/fa'
 import AnimatedBackground from '../components/AnimatedBackground'
+import { sendEmail } from '../services/emailService'
 
 function Home() {
   const [formData, setFormData] = useState({
@@ -11,6 +12,8 @@ function Home() {
     message: ''
   })
   const [showBackToTop, setShowBackToTop] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitStatus, setSubmitStatus] = useState({ type: null, message: '' })
 
   const services = [
     {
@@ -81,11 +84,26 @@ function Home() {
     })
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
-    alert('Thank you for your message! We will get back to you soon.')
-    setFormData({ name: '', email: '', company: '', message: '' })
+    
+    setIsSubmitting(true)
+    setSubmitStatus({ type: null, message: '' })
+
+    const result = await sendEmail(formData)
+
+    setIsSubmitting(false)
+    setSubmitStatus({
+      type: result.success ? 'success' : 'error',
+      message: result.message
+    })
+
+    if (result.success) {
+      setFormData({ name: '', email: '', company: '', message: '' })
+      setTimeout(() => {
+        setSubmitStatus({ type: null, message: '' })
+      }, 5000)
+    }
   }
 
   useEffect(() => {
@@ -382,7 +400,28 @@ function Home() {
                 ></textarea>
               </div>
 
-              <button type="submit" className="form-submit">Send Message</button>
+              {submitStatus.type && (
+                <div className={`form-status ${submitStatus.type}`}>
+                  {submitStatus.type === 'success' && <FaCheck className="status-icon" />}
+                  {submitStatus.type === 'error' && <FaEnvelope className="status-icon" />}
+                  <span>{submitStatus.message}</span>
+                </div>
+              )}
+
+              <button 
+                type="submit" 
+                className="form-submit"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="spinner-icon" />
+                    Sending...
+                  </>
+                ) : (
+                  'Send Message'
+                )}
+              </button>
             </form>
           </div>
         </div>
